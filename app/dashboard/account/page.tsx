@@ -1,0 +1,2 @@
+import {requireSession} from '@/lib/session';import DashboardLayout from '../DashboardLayout';import PasswordForm from './PasswordForm';
+export default async function Account(){const s=await requireSession();return <DashboardLayout clientName={s.client.name}><h1 className="text-2xl font-bold mb-4">Account settings</h1><div className="bg-surface border border-line rounded-xl p-6 max-w-lg"><p className="mb-4 text-muted">{s.client.email}</p><PasswordForm/></div></DashboardLayout>;}

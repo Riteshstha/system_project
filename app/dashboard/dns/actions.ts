@@ -1,0 +1,2 @@
+'use server';import { requireSession } from '@/lib/session';import { prisma } from '@/lib/prisma';import { z } from 'zod';import { revalidatePath } from 'next/cache';
+export async function requestDns(form:FormData){const s=await requireSession();const d=z.object({domain:z.string().trim().min(3).max(253).regex(/^[a-z0-9.-]+$/i),type:z.enum(['A','AAAA','CNAME','TXT','MX','Other']),details:z.string().trim().min(1).max(2000)}).parse(Object.fromEntries(form));await prisma.dnsRequest.create({data:{...d,clientId:s.client.id}});revalidatePath('/dashboard/dns');}
