@@ -84,7 +84,6 @@ dist/
 .ssh/
 
 # Session files
-session*
 
 # Temporary
 *.tmp
