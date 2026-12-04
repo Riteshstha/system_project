@@ -19,3 +19,11 @@ export function brokerConfig() {
     return {url, token};
   } catch { return null; }
 }
+
+// Presentation-only fixtures for the private lab; never used by the command gateway.
+export const demoContainerPlans = [
+  {name:'Basic', demoCpu:1, demoRam:1, demoDisk:2, cpuMillicores:250, memoryMiB:256, workspaceMiB:64},
+  {name:'Standard', demoCpu:2, demoRam:2, demoDisk:5, cpuMillicores:500, memoryMiB:512, workspaceMiB:128},
+  {name:'Premium', demoCpu:4, demoRam:4, demoDisk:10, cpuMillicores:1000, memoryMiB:1024, workspaceMiB:256},
+] as const;
+export function demoPlansEnabled() { return process.env.CLOUD_DEMO_PLANS === 'true'; }

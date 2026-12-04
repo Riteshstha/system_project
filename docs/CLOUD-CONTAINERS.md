@@ -42,3 +42,6 @@ Admin creates a disabled assignment with the exact registry key and limits, veri
 - Confirm network is disabled, host paths and devices unavailable, CPU/memory/PID/tmpfs limits enforced, and no secrets in output or logs.
 - Verify separate VM is disposable; inspect actual resource use and destroy instances at expiry. Test runaway commands, concurrent users, gateway outages and recovery.
 - Full browser terminal, root/package install, persistent disk, lifecycle automation, paid plans, usage metering and hardened tenant isolation are future work; do not advertise them as available.
+
+## Private package UI test
+Set `CLOUD_DEMO_PLANS=true` in the portal `.env` and recreate the app to show clearly marked demo cards. Basic/Standard/Premium display mock 1/2/4 vCPU, 1/2/4 GB RAM and 2/5/10 GB disk. Actual lab limits are 250/500/1000 millicores, 256/512/1024 MiB RAM and 64/128/256 MiB tmpfs workspace. Enter the matching real limits when provisioning, in the compute registry and in admin assignment; no automatic provisioning or persistent storage is added. Tmpfs consumes RAM. Existing assignments are unchanged. Disable this flag outside private UI testing.

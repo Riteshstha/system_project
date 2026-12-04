@@ -1,6 +1,6 @@
 import { requireAdmin } from '@/lib/session';
 import { prisma } from '@/lib/prisma';
-import { cloudOS, brokerConfig } from '@/lib/cloud-containers';
+import { cloudOS, brokerConfig, demoContainerPlans, demoPlansEnabled } from '@/lib/cloud-containers';
 import AdminLayout from '../AdminLayout';
 import { assignContainer, setContainerAccess } from './actions';
 const field='w-full rounded-lg border border-line bg-surface p-2';
@@ -16,9 +16,10 @@ export default async function ContainersAdmin({searchParams}:{searchParams:{save
       <label className="block">Instance key (from compute registry)<input name="instanceKey" required className={field} pattern="[a-z0-9][a-z0-9-]{7,63}"/></label>
       <label className="block">Name<input name="name" required maxLength={80} className={field}/></label>
       <label className="block">OS<select name="os" className={field}>{cloudOS.map(os=><option key={os}>{os}</option>)}</select></label>
-      <label className="block">CPU (millicores; 1000 = 1 vCPU)<input name="cpuMillicores" type="number" min={250} max={8000} defaultValue={1000} required className={field}/></label>
-      <label className="block">RAM (MiB)<input name="memoryMiB" type="number" min={128} max={16384} defaultValue={512} required className={field}/></label>
-      <label className="block">Temporary workspace (MiB)<input name="workspaceMiB" type="number" min={16} max={2048} defaultValue={128} required className={field}/></label>
+      {demoPlansEnabled()&&<div className="text-sm border border-line rounded-lg p-3"><p className="font-bold">Private demo presets — use these actual limits in the compute registry and assignment.</p>{demoContainerPlans.map(p=><p key={p.name}>{p.name}: {p.cpuMillicores} millicores, {p.memoryMiB} MiB RAM, {p.workspaceMiB} MiB temporary workspace</p>)}</div>}
+      <label className="block">CPU (millicores; 1000 = 1 vCPU)<input name="cpuMillicores" type="number" min={250} max={8000} defaultValue={250} required className={field}/></label>
+      <label className="block">RAM (MiB)<input name="memoryMiB" type="number" min={128} max={16384} defaultValue={256} required className={field}/></label>
+      <label className="block">Temporary workspace (MiB)<input name="workspaceMiB" type="number" min={16} max={2048} defaultValue={64} required className={field}/></label>
       <label className="block">Access days<input name="days" type="number" min={1} max={365} defaultValue={30} required className={field}/></label>
       <button className="bg-accent text-white px-4 py-2 rounded-lg">Create disabled assignment</button>
     </form><h2 className="text-xl font-bold mb-4">Assignments (latest 100)</h2>
