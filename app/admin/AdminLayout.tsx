@@ -42,6 +42,9 @@ export default function AdminLayout({
           <Link href="/admin/audit" className="block px-3 py-2 rounded-lg text-sm font-medium hover:bg-bg-elevated hover:text-text">
             Audit Log
           </Link>
+          <Link href="/admin/account" className="block px-3 py-2 rounded-lg text-sm font-medium hover:bg-bg-elevated hover:text-text">
+            Account Settings
+          </Link>
         </nav>
 
         <div className="p-4 border-t border-line">
