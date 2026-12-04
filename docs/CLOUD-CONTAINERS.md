@@ -45,3 +45,6 @@ Admin creates a disabled assignment with the exact registry key and limits, veri
 
 ## Private package UI test
 Set `CLOUD_DEMO_PLANS=true` in the portal `.env` and recreate the app to show clearly marked demo cards. Basic/Standard/Premium display mock 1/2/4 vCPU, 1/2/4 GB RAM and 2/5/10 GB disk. Actual lab limits are 250/500/1000 millicores, 256/512/1024 MiB RAM and 64/128/256 MiB tmpfs workspace. Enter the matching real limits when provisioning, in the compute registry and in admin assignment; no automatic provisioning or persistent storage is added. Tmpfs consumes RAM. Existing assignments are unchanged. Disable this flag outside private UI testing.
+
+## Structured requests
+Select Cloud containers in Request Services to choose OS, package and access duration. The admin inbox shows actual lab limits and can create a disabled assignment using a pre-provisioned instance key. Provision the instance and registry first, then enable console access in Cloud Containers. Existing requests without structured details remain readable. The schema adds nullable request fields and a unique optional assignment link; apply `npx prisma db push` after backup and build, before deployment. Demo specifications are illustrative only.

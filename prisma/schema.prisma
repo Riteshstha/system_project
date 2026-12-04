@@ -322,6 +322,10 @@ model ServiceRequest {
   status      String   @default("NEW")
   response    String?
   respondedAt DateTime?
+  cloudOS String?
+  cloudPlan String?
+  cloudDays Int?
+  cloudAssignment CloudContainer?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -335,6 +339,8 @@ model CloudContainer {
   id String @id @default(cuid())
   clientId String
   client Client @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  serviceRequestId String? @unique
+  serviceRequest ServiceRequest? @relation(fields: [serviceRequestId], references: [id], onDelete: Restrict)
   instanceKey String @unique
   name String
   os String

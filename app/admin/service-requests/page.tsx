@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/session';
 import { prisma } from '@/lib/prisma';
-import { serviceStatuses, serviceStatusLabels, pageNumber } from '@/lib/service-requests';
+import { serviceStatuses, serviceStatusLabels, pageNumber, requestedPlan } from '@/lib/service-requests';
 import AdminLayout from '../AdminLayout';
-import { updateServiceRequest } from './actions';
+import { updateServiceRequest, approveCloudRequest } from './actions';
 
 const field = 'w-full rounded-lg border border-line bg-surface p-3 text-ink';
 export default async function ServiceInbox({searchParams}: {searchParams: {saved?: string; error?: string; status?: string; page?: string}}) {
@@ -11,7 +11,7 @@ export default async function ServiceInbox({searchParams}: {searchParams: {saved
   const page = pageNumber(searchParams.page);
   const status = serviceStatuses.find(s => s === searchParams.status);
   const [rows, newCount] = await Promise.all([
-    prisma.serviceRequest.findMany({where: status ? {status} : {}, include: {client: {select: {id: true, name: true, email: true, phone: true, status: true}}}, orderBy: [{createdAt: 'desc'}, {id: 'desc'}], skip: (page-1)*20, take: 21}),
+    prisma.serviceRequest.findMany({where: status ? {status} : {}, include: {cloudAssignment: {select:{id:true,name:true}}, client: {select: {id: true, name: true, email: true, phone: true, status: true}}}, orderBy: [{createdAt: 'desc'}, {id: 'desc'}], skip: (page-1)*20, take: 21}),
     prisma.serviceRequest.count({where: {status: 'NEW'}}),
   ]);
   return <AdminLayout adminName={client.name}>
@@ -29,6 +29,15 @@ export default async function ServiceInbox({searchParams}: {searchParams: {saved
       <p className="text-sm text-muted">{r.category} · {serviceStatusLabels[r.status as keyof typeof serviceStatusLabels] || r.status} · {r.createdAt.toISOString().replace('T',' ').slice(0,16)} UTC</p>
       <div className="border border-line rounded-lg p-3 text-sm break-words"><p className="font-semibold">From: {r.client.name}</p><p>Email: {r.client.email}</p><p>Phone: {r.client.phone || 'Not provided'}</p><p>Account: {r.client.status} · {r.client.id}</p><p>Reference: {r.id}</p></div>
       <p className="whitespace-pre-wrap break-words">{r.message}</p>
+      {r.category === 'Cloud containers' && <div className="border border-line rounded-lg p-4 space-y-2">
+        {r.cloudOS && r.cloudPlan && r.cloudDays ? <><p>Requested: {r.cloudOS} · {r.cloudPlan} · {r.cloudDays} days</p><p className="text-sm text-muted">Actual limits: {requestedPlan(r.cloudPlan)?.cpuMillicores} millicores · {requestedPlan(r.cloudPlan)?.memoryMiB} MiB RAM · {requestedPlan(r.cloudPlan)?.workspaceMiB} MiB workspace</p></> : <p>Legacy request — ask client for OS and package or assign manually.</p>}
+        {r.cloudAssignment ? <p>Assigned: {r.cloudAssignment.name} · <Link className="text-accent" href="/admin/containers">Manage access</Link></p> : r.cloudOS && requestedPlan(r.cloudPlan) && r.cloudDays && r.client.status === 'ACTIVE' && ['NEW','IN_PROGRESS'].includes(r.status) && <form action={approveCloudRequest} className="space-y-2">
+          <input type="hidden" name="id" value={r.id}/><p className="text-sm text-muted">Provision the matching instance on the separate compute machine first. Assignment is created disabled.</p>
+          <label className="block">Instance key<input name="instanceKey" required pattern="[a-z0-9][a-z0-9-]{7,63}" className={field}/></label>
+          <label className="block">Container name<input name="name" required maxLength={80} className={field}/></label>
+          <button className="bg-accent text-white rounded-lg px-5 py-2">Approve &amp; Assign Container</button>
+        </form>}
+      </div>}
       <form action={updateServiceRequest} className="border-t border-line pt-4 space-y-3">
         <input type="hidden" name="id" value={r.id}/>
         <label className="block">Status<select name="status" defaultValue={r.status} className={field}>{serviceStatuses.map(s => <option key={s} value={s}>{serviceStatusLabels[s]}</option>)}</select></label>
