@@ -35,7 +35,7 @@ export async function approveCloudRequest(form: FormData) {
     if(!r||r.category!=='Cloud containers'||!['NEW','IN_PROGRESS'].includes(r.status)||r.client.roles!=='CLIENT'||r.client.status!=='ACTIVE') return false;
     const plan=requestedPlan(r.cloudPlan);
     if(!plan||!r.cloudDays||!r.cloudOS) return false;
-    const parsed=assignmentSchema.safeParse({clientId:r.clientId,instanceKey:form.get('instanceKey'),name:form.get('name'),os:r.cloudOS,cpuMillicores:plan.cpuMillicores,memoryMiB:plan.memoryMiB,workspaceMiB:plan.workspaceMiB,days:r.cloudDays});
+    const parsed=assignmentSchema.safeParse({clientId:r.clientId,instanceKey:form.get('instanceKey'),name:form.get('name'),os:r.cloudOS,cpuMillicores:form.get('cpuMillicores'),memoryMiB:form.get('memoryMiB'),workspaceMiB:form.get('workspaceMiB'),days:r.cloudDays});
     if(!parsed.success) return false;
     const {days,...data}=parsed.data;
     const claimed=await tx.serviceRequest.updateMany({where:{id,status:{in:['NEW','IN_PROGRESS']}},data:{status:'RESOLVED'}});

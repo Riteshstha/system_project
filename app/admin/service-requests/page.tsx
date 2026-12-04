@@ -30,11 +30,16 @@ export default async function ServiceInbox({searchParams}: {searchParams: {saved
       <div className="border border-line rounded-lg p-3 text-sm break-words"><p className="font-semibold">From: {r.client.name}</p><p>Email: {r.client.email}</p><p>Phone: {r.client.phone || 'Not provided'}</p><p>Account: {r.client.status} · {r.client.id}</p><p>Reference: {r.id}</p></div>
       <p className="whitespace-pre-wrap break-words">{r.message}</p>
       {r.category === 'Cloud containers' && <div className="border border-line rounded-lg p-4 space-y-2">
-        {r.cloudOS && r.cloudPlan && r.cloudDays ? <><p>Requested: {r.cloudOS} · {r.cloudPlan} · {r.cloudDays} days</p><p className="text-sm text-muted">Actual limits: {requestedPlan(r.cloudPlan)?.cpuMillicores} millicores · {requestedPlan(r.cloudPlan)?.memoryMiB} MiB RAM · {requestedPlan(r.cloudPlan)?.workspaceMiB} MiB workspace</p></> : <p>Legacy request — ask client for OS and package or assign manually.</p>}
+        {r.cloudOS && r.cloudPlan && r.cloudDays ? <><p>Requested: {r.cloudOS} · {r.cloudPlan} · {r.cloudDays} days</p><p className="text-sm text-muted">Default lab limits: {requestedPlan(r.cloudPlan)?.cpuMillicores} millicores · {requestedPlan(r.cloudPlan)?.memoryMiB} MiB RAM · {requestedPlan(r.cloudPlan)?.workspaceMiB} MiB workspace</p></> : <p>Legacy request — ask client for OS and package or assign manually.</p>}
         {r.cloudAssignment ? <p>Assigned: {r.cloudAssignment.name} · <Link className="text-accent" href="/admin/containers">Manage access</Link></p> : r.cloudOS && requestedPlan(r.cloudPlan) && r.cloudDays && r.client.status === 'ACTIVE' && ['NEW','IN_PROGRESS'].includes(r.status) && <form action={approveCloudRequest} className="space-y-2">
-          <input type="hidden" name="id" value={r.id}/><p className="text-sm text-muted">Provision the matching instance on the separate compute machine first. Assignment is created disabled.</p>
+          <input type="hidden" name="id" value={r.id}/><p className="text-sm text-muted">Provision the instance on the separate compute machine first. Enter the exact registered resource limits; the requested OS and duration are preserved. Assignment is created disabled.</p>
           <label className="block">Instance key<input name="instanceKey" required pattern="[a-z0-9][a-z0-9-]{7,63}" className={field}/></label>
           <label className="block">Container name<input name="name" required maxLength={80} className={field}/></label>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <label className="block">CPU (millicores)<input type="number" name="cpuMillicores" required min={250} max={8000} step={1} defaultValue={requestedPlan(r.cloudPlan)?.cpuMillicores} className={field}/></label>
+            <label className="block">RAM (MiB)<input type="number" name="memoryMiB" required min={128} max={16384} step={1} defaultValue={requestedPlan(r.cloudPlan)?.memoryMiB} className={field}/></label>
+            <label className="block">Workspace (MiB)<input type="number" name="workspaceMiB" required min={16} max={2048} step={1} defaultValue={requestedPlan(r.cloudPlan)?.workspaceMiB} className={field}/></label>
+          </div>
           <button className="bg-accent text-white rounded-lg px-5 py-2">Approve &amp; Assign Container</button>
         </form>}
       </div>}
