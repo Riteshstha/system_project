@@ -27,3 +27,9 @@ export const demoContainerPlans = [
   {name:'Premium', demoCpu:4, demoRam:4, demoDisk:10, cpuMillicores:1000, memoryMiB:1024, workspaceMiB:256},
 ] as const;
 export function demoPlansEnabled() { return process.env.CLOUD_DEMO_PLANS === 'true'; }
+
+export function autoProvisionEnabled() { return process.env.CLOUD_AUTO_PROVISION === 'true'; }
+export function managedInstance(key:string) { return /^(ubuntu|debian|kali)-[0-9a-f]{24}$/.test(key); }
+export function terminalEnabled(key:string) {
+  return !!process.env.CLOUD_CLIENT_ORIGIN && (key===process.env.CLOUD_TERMINAL_TEST_INSTANCE || (autoProvisionEnabled() && managedInstance(key)));
+}

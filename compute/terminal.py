@@ -63,7 +63,7 @@ def exchange(key, cid, payload, docker):
         master, slave = pty.openpty()
         try:
             resize(slave, payload['rows'], payload['cols'])
-            proc = subprocess.Popen([docker, 'exec', '-it', '--user', '1000:1000', '--workdir', '/workspace', '-e', 'TERM=xterm-256color', '-e', 'HOME=/workspace', cid, '/usr/bin/timeout', '--foreground', '--signal=KILL', '300s', '/bin/bash', '--noprofile', '--norc', '-i'], stdin=slave, stdout=slave, stderr=slave, start_new_session=True)
+            proc = subprocess.Popen([docker, 'exec', '-it', '--user', '1000:1000', '--workdir', '/workspace', '-e', 'TERM=xterm-256color', '-e', 'HOME=/workspace', '-e', 'PS1=\\u@\\h:\\w\\$ ', cid, '/usr/bin/timeout', '--foreground', '--signal=KILL', '300s', '/bin/bash', '--noprofile', '--norc', '-i'], stdin=slave, stdout=slave, stderr=slave, start_new_session=True)
         except Exception:
             os.close(master)
             raise

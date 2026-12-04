@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { currentSession } from '@/lib/session';
 import { prisma } from '@/lib/prisma';
-import { brokerConfig } from '@/lib/cloud-containers';
+import { brokerConfig, terminalEnabled } from '@/lib/cloud-containers';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 const headers = {'Cache-Control':'no-store'};
@@ -15,12 +15,12 @@ export async function POST(req:NextRequest) {
   const session = await currentSession();
   if (!session || session.client.roles !== 'CLIENT') return fail('Unauthorized.',401);
   const cfg = brokerConfig();
-  if (!cfg || !process.env.CLOUD_TERMINAL_TEST_INSTANCE) return fail('Terminal pilot disabled.',503);
+  if (!cfg) return fail('Terminal pilot disabled.',503);
   const raw = await req.text();
   if (raw.length > 8192) return fail('Request too large.',413);
   let parsed; try { parsed = schema.parse(JSON.parse(raw)); } catch { return fail('Invalid request.',400); }
-  const row = await prisma.cloudContainer.findFirst({where:{id:parsed.id,clientId:session.client.id,enabled:true,expiresAt:{gt:new Date()},instanceKey:process.env.CLOUD_TERMINAL_TEST_INSTANCE,client:{status:'ACTIVE',roles:'CLIENT'}}});
-  if (!row) return fail('Access unavailable.',403);
+  const row = await prisma.cloudContainer.findFirst({where:{id:parsed.id,clientId:session.client.id,enabled:true,expiresAt:{gt:new Date()},client:{status:'ACTIVE',roles:'CLIENT'}}});
+  if (!row || !terminalEnabled(row.instanceKey)) return fail('Access unavailable.',403);
   if (parsed.action === 'open') {
     await prisma.auditLog.create({data:{actorEmail:session.client.email,clientId:session.client.id,action:'EXECUTE',entity:'CloudContainer',entityId:row.id}});
   }

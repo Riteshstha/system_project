@@ -10,6 +10,7 @@ import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 import terminal
+import provision
 
 DOCKER = '/usr/bin/docker'
 REGISTRY = Path(os.environ.get('CLOUD_REGISTRY', '/etc/acme-compute/instances.json'))
@@ -88,15 +89,18 @@ class Handler(BaseHTTPRequestHandler):
             size=int(self.headers.get('Content-Length','0'))
             if not 1<=size<=8192: raise ValueError('size')
             payload=json.loads(self.rfile.read(size)); key=payload['key']; command=payload.get('command')
+            if payload.get('operation') == 'provision':
+                return self.reply(200,provision.provision(payload,REGISTRY,DOCKER,validate))
             interactive='terminal' in payload
             if not isinstance(key,str) or not re.fullmatch(r'[a-z0-9][a-z0-9-]{7,63}',key) or (not interactive and (not isinstance(command,str) or not 1<=len(command)<=2048 or '\x00' in command)): raise ValueError('input')
             entry=json.loads(REGISTRY.read_text())[key]; cid=entry['id']
+            if entry.get('managed') and (entry.get('retired') or entry['expires']<=time.time() or not provision.enabled()): raise ValueError('managed instance unavailable')
             if not re.fullmatch('[0-9a-f]{64}',cid) or any(payload[k]!=entry[k] for k in ('cpuMillicores','memoryMiB','workspaceMiB')): raise ValueError('registry')
             data=json.loads(subprocess.check_output([DOCKER,'inspect','--type','container',cid],timeout=2))[0]
             if data['Id']!=cid or data['Config'].get('Labels',{}).get('acme.cloud.key')!=key: raise ValueError('identity')
             validate(data,entry)
             if interactive:
-                if key != os.environ.get('CLOUD_TERMINAL_TEST_INSTANCE'):
+                if key != os.environ.get('CLOUD_TERMINAL_TEST_INSTANCE') and not (entry.get('managed') and provision.enabled()):
                     raise ValueError('interactive pilot disabled')
                 result=terminal.exchange(key,cid,payload,DOCKER)
             else:
@@ -107,8 +111,13 @@ class Handler(BaseHTTPRequestHandler):
 
 
 class LabServer(HTTPServer):
+    last_expiry = 0
     def service_actions(self):
         terminal.reap()
+        if time.monotonic()-self.last_expiry >= 30:
+            self.last_expiry=time.monotonic()
+            try: provision.expire(REGISTRY,DOCKER,terminal.close)
+            except (OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError): pass
 
 
 if __name__=='__main__':

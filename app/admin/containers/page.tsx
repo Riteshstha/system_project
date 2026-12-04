@@ -1,6 +1,6 @@
 import { requireAdmin } from '@/lib/session';
 import { prisma } from '@/lib/prisma';
-import { cloudOS, brokerConfig, demoContainerPlans, demoPlansEnabled } from '@/lib/cloud-containers';
+import { cloudOS, brokerConfig, managedInstance, demoContainerPlans, demoPlansEnabled } from '@/lib/cloud-containers';
 import AdminLayout from '../AdminLayout';
 import { assignContainer, setContainerAccess } from './actions';
 const field='w-full rounded-lg border border-line bg-surface p-2';
@@ -23,6 +23,6 @@ export default async function ContainersAdmin({searchParams}:{searchParams:{save
       <label className="block">Access days<input name="days" type="number" min={1} max={365} defaultValue={30} required className={field}/></label>
       <button className="bg-accent text-white px-4 py-2 rounded-lg">Create disabled assignment</button>
     </form><h2 className="text-xl font-bold mb-4">Assignments (latest 100)</h2>
-    {rows.map(r=><article key={r.id} className="border border-line rounded-xl p-4 mb-3 space-y-2"><h3 className="font-bold">{r.name} · {r.os}</h3><p>{r.client.name} — {r.client.email} · {r.client.status}</p><p className="break-all">Instance: {r.instanceKey}</p><p>{r.cpuMillicores/1000} vCPU · {r.memoryMiB} MiB RAM · {r.workspaceMiB} MiB temporary workspace</p><p>Access: {r.enabled&&r.expiresAt>new Date()&&r.client.status==='ACTIVE'?'Enabled':'Disabled / expired'} · Expires {r.expiresAt.toISOString()}</p><form action={setContainerAccess} className="flex flex-wrap gap-2"><input type="hidden" name="id" value={r.id}/><button name="action" value={r.enabled?'disable':'enable'} className="border rounded-lg p-2">{r.enabled?'Suspend console':'Enable console'}</button><button name="action" value="renew" className="border rounded-lg p-2">Extend access 30 days</button></form></article>)}
+    {rows.map(r=><article key={r.id} className="border border-line rounded-xl p-4 mb-3 space-y-2"><h3 className="font-bold">{r.name} · {r.os}</h3><p>{r.client.name} — {r.client.email} · {r.client.status}</p><p className="break-all">Instance: {r.instanceKey}</p><p>{r.cpuMillicores/1000} vCPU · {r.memoryMiB} MiB RAM · {r.workspaceMiB} MiB temporary workspace</p><p>Access: {r.enabled&&r.expiresAt>new Date()&&r.client.status==='ACTIVE'?'Enabled':'Disabled / expired'} · Expires {r.expiresAt.toISOString()}</p><form action={setContainerAccess} className="flex flex-wrap gap-2"><input type="hidden" name="id" value={r.id}/><button name="action" value={r.enabled?'disable':'enable'} className="border rounded-lg p-2">{r.enabled?'Suspend console':'Enable console'}</button>{!managedInstance(r.instanceKey)&&<button name="action" value="renew" className="border rounded-lg p-2">Extend access 30 days</button>}</form></article>)}
   </AdminLayout>;
 }
