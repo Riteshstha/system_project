@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const serviceCategories = ['Website design', 'Website changes', 'Hosting', 'Domain / DNS', 'Technical support', 'Billing', 'Other'] as const;
+export const serviceCategories = ['Website design', 'Website changes', 'Hosting', 'Domain / DNS', 'Technical support', 'Billing', 'Cloud containers', 'Other'] as const;
 export const serviceStatuses = ['NEW', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'] as const;
 export const serviceStatusLabels: Record<(typeof serviceStatuses)[number], string> = {
   NEW: 'New', IN_PROGRESS: 'In progress', RESOLVED: 'Resolved', CLOSED: 'Closed',

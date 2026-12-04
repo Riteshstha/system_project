@@ -57,6 +57,7 @@ export default function DashboardLayout({
           >
             DNS Records
           </Link>
+          <Link href="/dashboard/containers" className="block px-3 py-2 rounded-lg text-sm font-medium hover:bg-bg-elevated hover:text-text">Cloud Containers</Link>
           <Link href="/dashboard/service-requests" className="block px-3 py-2 rounded-lg text-sm font-medium hover:bg-bg-elevated hover:text-text">Request Services</Link>
           <Link href="/dashboard/account" className="block px-3 py-2 rounded-lg text-sm font-medium hover:bg-bg-elevated">Account settings</Link>
           <Link

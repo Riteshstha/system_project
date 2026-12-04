@@ -156,6 +156,7 @@ model Client {
   dnsRequests DnsRequest[]
   managedWebsites ManagedWebsite[]
   serviceRequests ServiceRequest[]
+  cloudContainers CloudContainer[]
   invoices       Invoice[]
   paymentTransactions PaymentTransaction[]
 
@@ -327,4 +328,22 @@ model ServiceRequest {
   @@index([clientId, createdAt])
   @@index([status, createdAt])
   @@index([createdAt])
+}
+
+// Access assignments for manually provisioned, isolated compute instances.
+model CloudContainer {
+  id String @id @default(cuid())
+  clientId String
+  client Client @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  instanceKey String @unique
+  name String
+  os String
+  cpuMillicores Int
+  memoryMiB Int
+  workspaceMiB Int
+  enabled Boolean @default(false)
+  expiresAt DateTime
+  lastCommandAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([clientId])
 }
