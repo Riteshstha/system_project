@@ -14,10 +14,22 @@ function publicIPv4(ip) {
     (a===198 && (b===18 || b===19 || (b===51 && c===100))) ||
     (a===203 && b===0 && c===113));
 }
-async function target(raw) {
+// Local routing is opt-in, exact-host allowlisted by the server operator,
+// and only used for a uniquely matched Docker workload.
+function localAllowed(u, matched, allowlist) {
+  const host=u.hostname.toLowerCase().replace(/\.$/,'');
+  return matched===true && !net.isIP(host) && !u.port &&
+    allowlist.split(',').some(x=>x.trim().toLowerCase()===host);
+}
+async function target(raw, matched=false) {
   const u = new URL(raw);
   if (!['http:','https:'].includes(u.protocol) || u.username || u.password || (u.port && !['80','443'].includes(u.port))) throw Error('unsupported URL');
   const host = u.hostname.replace(/\.$/,'');
+  if(localAllowed(u, matched, process.env.MONITOR_LOCAL_DOMAINS||'')) {
+    const {address:ip}=await dns.lookup('host.docker.internal',{family:4});
+    if(!/^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(ip)) throw Error('invalid local gateway');
+    return {u,host,ip};
+  }
   const addresses = net.isIP(host) ? [host] : await dns.resolve4(host);
   if (!addresses.length || addresses.some(ip=>!publicIPv4(ip))) throw Error('non-public address');
   return {u,host,ip:addresses[0]};
@@ -46,8 +58,12 @@ function sslProbe({u,host,ip}) {
     socket.on('close',()=>clearTimeout(timer)); socket.on('error',()=>resolve({sslStatus:'UNAVAILABLE'}));
   });
 }
-async function probe(raw) {
-  try {const t=await target(raw); const [web,ssl]=await Promise.all([httpProbe(t),sslProbe(t)]);return {...web,...ssl};}
-  catch {return {availability:'UNKNOWN',sslStatus:'UNAVAILABLE'};}
+async function probe(raw, matched=false) {
+  let probeScope='PUBLIC';
+  try {
+    const u=new URL(raw);
+    if(localAllowed(u,matched,process.env.MONITOR_LOCAL_DOMAINS||''))probeScope='LOCAL';
+    const t=await target(raw,matched); const [web,ssl]=await Promise.all([httpProbe(t),sslProbe(t)]);return {...web,...ssl,probeScope};}
+  catch {return {availability:'UNKNOWN',sslStatus:'UNAVAILABLE',probeScope};}
 }
-module.exports={publicIPv4,probe};
+module.exports={publicIPv4,probe,localAllowed};

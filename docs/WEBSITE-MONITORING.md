@@ -57,3 +57,7 @@ npm run build
 ```
 
 On the server, verify the worker connects, labeled website graphs populate, unrelated clients cannot see that website, stopping the portfolio marks container stopped, HTTPS certificate expiry agrees with the browser, and restarting/recreating the portfolio preserves domain discovery. Verify the old change request workflow and other existing features. Docker/DB integration and the Next.js build were not executed in the authoring environment (Docker unavailable and dependency installation unavailable). Do not treat the update as production-verified until these checks pass.
+
+## Same-host Nginx checks (optional)
+
+If public IP access from the host times out, set `MONITOR_LOCAL_DOMAINS=portfolio.example.com` in the system project's existing `.env` (comma-separated exact hostnames, no scheme). Only a uniquely Docker-label-matched website with an operator-allowlisted hostname uses the fixed `host.docker.internal` gateway. Nginx must listen on that gateway on the default HTTP/HTTPS port, and the firewall must permit the monitoring network. The original hostname is retained for HTTP Host, TLS SNI and certificate validation. No redirect or arbitrary private destination is allowed. Unlisted or unmatched sites retain public IPv4 checks. Local success does not prove public availability. Existing samples have no check scope; new samples record LOCAL or PUBLIC. Apply the nullable schema addition using `prisma db push` before restarting the worker and app.

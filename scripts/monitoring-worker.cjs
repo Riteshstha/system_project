@@ -45,7 +45,8 @@ async function cycle(){
  if(containers){const ids=new Set(containers.map(c=>c.Id));for(const id of spaceCache.keys())if(!ids.has(id))spaceCache.delete(id);}
  // Bounded concurrency; independent HTTP checks and Docker discovery.
  for(let i=0;i<sites.length&&!stopping;i+=4){await Promise.all(sites.slice(i,i+4).map(async site=>{
-  try{const [web,metrics]=await Promise.all([probe(site.url),containerMetrics(site.url,containers)]);
+  try{const metrics=await containerMetrics(site.url,containers);
+   const web=await probe(site.url,metrics.discovery==='MATCHED');
    await prisma.websiteMetric.create({data:{websiteId:site.id,url:site.url,...web,...metrics}});
   }catch(e){console.warn('Sample failed:',site.id,e.message);}
  }));}
