@@ -17,6 +17,7 @@ export default function ClientRow({ client }: { client: ClientData }) {
   const [roles, setRoles] = useState(client.roles);
   const [status, setStatus] = useState(client.status);
   const [busy, setBusy] = useState(false);
+  const [newPassword, setNewPassword] = useState<string | null>(null);
 
   async function handleRoleChange(e: React.ChangeEvent<HTMLSelectElement>) {
     const newRoles = e.target.value;
@@ -37,6 +38,8 @@ export default function ClientRow({ client }: { client: ClientData }) {
 
   async function handleAction(action: string) {
     if (busy) return;
+    if (action === 'reset-password' && !window.confirm(`Reset password for ${client.email}? Existing sessions will be signed out.`)) return;
+    setNewPassword(null);
     setBusy(true);
     try {
       const res = await fetch(`/api/admin/clients/${client.id}`, {
@@ -45,12 +48,17 @@ export default function ClientRow({ client }: { client: ClientData }) {
         body: JSON.stringify({ action }),
       });
       if (res.ok) {
+        if (action === 'reset-password') {
+          const data = await res.json();
+          if (typeof data.password !== 'string') throw new Error('Password response unavailable');
+          setNewPassword(data.password);
+        }
         if (action === 'deactivate') setStatus('DEACTIVATED');
         if (action === 'reactivate') setStatus('ACTIVE');
         if (action === 'delete-invite') setStatus('DEACTIVATED');
       } else alert((await res.json()).error||'Action failed');
     } catch (e) {
-      console.error('Action failed', e);
+      alert('Action could not be confirmed. Refresh and check before retrying.');
     } finally {
       setBusy(false);
     }
@@ -133,6 +141,20 @@ export default function ClientRow({ client }: { client: ClientData }) {
             >
               Reactivate
             </button>
+          )}
+          {status === 'ACTIVE' && roles.trim() === 'CLIENT' && (
+            <button type="button" onClick={() => handleAction('reset-password')} disabled={busy || newPassword !== null}
+              className="text-xs text-accent hover:underline disabled:opacity-50">
+              Reset password
+            </button>
+          )}
+          {newPassword !== null && (
+            <div className="text-left border border-line rounded-lg p-3 bg-canvas max-w-xs" role="status">
+              <p className="text-xs font-medium text-ink">New password for {client.email}</p>
+              <p className="text-xs font-mono break-all select-all text-ink my-2">{newPassword}</p>
+              <p className="text-xs text-muted">Copy and share securely. Ask the client to change it in Account settings. It cannot be retrieved later.</p>
+              <button type="button" className="text-xs text-accent hover:underline mt-2" onClick={() => setNewPassword(null)}>Hide password</button>
+            </div>
           )}
           <a
             href={`/admin/clients/${client.id}`}

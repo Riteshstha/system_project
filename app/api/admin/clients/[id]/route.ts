@@ -12,9 +12,10 @@ import { currentSession } from '@/lib/session';
 import { writeAuditLog, getClientIp } from '@/lib/audit';
 import { randomBytes } from 'crypto';
 import { Resend } from 'resend';
+import { hashPassword } from '@/lib/auth';
 
 const updateClientSchema = z.object({
-  action: z.enum(['deactivate', 'reactivate', 'resend-invite', 'delete-invite']),
+  action: z.enum(['deactivate', 'reactivate', 'resend-invite', 'delete-invite', 'reset-password']),
 });
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -39,6 +40,30 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   }
 
   switch (parsed.data.action) {
+    case 'reset-password': {
+      // Only active, ordinary client accounts may be reset here.
+      if (id === session.client.id || client.roles.trim() !== 'CLIENT' || client.status !== 'ACTIVE') {
+        return NextResponse.json({ error: 'Only active client accounts can be reset here' }, { status: 400 });
+      }
+      const password = randomBytes(24).toString('base64url');
+      const passwordHash = await hashPassword(password);
+      const changed = await prisma.$transaction(async (tx) => {
+        const result = await tx.client.updateMany({
+          where: { id, roles: client.roles, status: 'ACTIVE' },
+          data: { passwordHash, resetToken: null, resetExpiresAt: null, inviteToken: null, inviteExpiresAt: null },
+        });
+        if (result.count !== 1) return false;
+        await tx.session.deleteMany({ where: { clientId: id } });
+        await tx.auditLog.create({ data: {
+          actorEmail, action: 'CLIENT_PASSWORD_RESET', entity: 'Client', entityId: id,
+          detail: JSON.stringify({ targetEmail: client.email }), ip,
+        } });
+        return true;
+      });
+      if (!changed) return NextResponse.json({ error: 'Client account changed; refresh and try again' }, { status: 409 });
+      return NextResponse.json({ ok: true, password }, { headers: { 'Cache-Control': 'no-store' } });
+    }
+
     case 'deactivate':
       if (id === session.client.id) return NextResponse.json({ error: 'Cannot deactivate your own account' }, { status: 400 });
       await prisma.session.deleteMany({ where: { clientId: id } });
