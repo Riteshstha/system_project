@@ -9,6 +9,7 @@ import subprocess
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+import terminal
 
 DOCKER = '/usr/bin/docker'
 REGISTRY = Path(os.environ.get('CLOUD_REGISTRY', '/etc/acme-compute/instances.json'))
@@ -86,20 +87,31 @@ class Handler(BaseHTTPRequestHandler):
         try:
             size=int(self.headers.get('Content-Length','0'))
             if not 1<=size<=8192: raise ValueError('size')
-            payload=json.loads(self.rfile.read(size)); key=payload['key']; command=payload['command']
-            if not isinstance(key,str) or not re.fullmatch(r'[a-z0-9][a-z0-9-]{7,63}',key) or not isinstance(command,str) or not 1<=len(command)<=2048 or '\x00' in command: raise ValueError('input')
+            payload=json.loads(self.rfile.read(size)); key=payload['key']; command=payload.get('command')
+            interactive='terminal' in payload
+            if not isinstance(key,str) or not re.fullmatch(r'[a-z0-9][a-z0-9-]{7,63}',key) or (not interactive and (not isinstance(command,str) or not 1<=len(command)<=2048 or '\x00' in command)): raise ValueError('input')
             entry=json.loads(REGISTRY.read_text())[key]; cid=entry['id']
             if not re.fullmatch('[0-9a-f]{64}',cid) or any(payload[k]!=entry[k] for k in ('cpuMillicores','memoryMiB','workspaceMiB')): raise ValueError('registry')
             data=json.loads(subprocess.check_output([DOCKER,'inspect','--type','container',cid],timeout=2))[0]
             if data['Id']!=cid or data['Config'].get('Labels',{}).get('acme.cloud.key')!=key: raise ValueError('identity')
             validate(data,entry)
-            result=run_command(cid,command)
+            if interactive:
+                if key != os.environ.get('CLOUD_TERMINAL_TEST_INSTANCE'):
+                    raise ValueError('interactive pilot disabled')
+                result=terminal.exchange(key,cid,payload,DOCKER)
+            else:
+                result=run_command(cid,command)
         except (ValueError,KeyError,TypeError,OSError,subprocess.SubprocessError,IndexError):
             return self.reply(409,{'error':'Instance unavailable or policy check failed'})
         return self.reply(200,result)
 
 
+class LabServer(HTTPServer):
+    def service_actions(self):
+        terminal.reap()
+
+
 if __name__=='__main__':
     if len(TOKEN)<32: raise SystemExit('Set a strong CLOUD_BROKER_TOKEN')
     # TLS must be terminated by a dedicated reverse proxy with firewall restrictions.
-    HTTPServer(('127.0.0.1',8765),Handler).serve_forever()
+    LabServer(('127.0.0.1',8765),Handler).serve_forever()

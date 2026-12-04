@@ -1,0 +1,11 @@
+# Interactive terminal pilot
+
+This patch keeps the allocation workflow, and adds an xterm.js frontend and a real Docker exec PTY. It uses short HTTPS polling through the existing `/command` gateway path, not WebSockets. The portal rechecks the logged-in session, active client, assignment ownership, enabled state and expiry on each exchange. The gateway checks the original isolation policy on every exchange. No browser receives the broker token. Only one explicitly selected test instance is enabled. Sessions have a 12-second heartbeat lease and five-minute maximum lifetime; losing the Docker CLI does not prove all in-container descendants have exited. Stop and destroy the sandbox when revoking access or ending testing. Do not offer this to customers or enable it on a production management host; use a separate disposable compute VM as required by CLOUD-CONTAINERS.md. No root, networking, package installation, persistent disk or full desktop are added.
+
+## Build
+
+After applying the patch on a development checkout, run `npm install --save-exact @xterm/xterm@5.5.0 @xterm/addon-fit@0.10.0` to update package.json and package-lock.json. Run `npx prisma generate`, `npm run typecheck`, `npm run build` and `cd compute && python3 -m unittest -v`. Commit the patch and both package manifests. No schema change.
+
+## Isolated test deployment
+
+Install both compute/broker.py and compute/terminal.py in the gateway service directory, owned by root. Set CLOUD_TERMINAL_TEST_INSTANCE to the operator-owned instance key in the gateway service environment. Restart gateway. In the portal environment, set CLOUD_TERMINAL_TEST_INSTANCE to the same key, and CLOUD_CLIENT_ORIGIN to the exact HTTPS client origin (no trailing slash). Retain existing authenticated HTTPS broker config. Rebuild/recreate the app. Existing private `/command` Nginx location is sufficient. No public gateway listener required. Verify that unauthorized clients, suspended assignments, expired assignments and revoked sessions cannot open or continue sessions. Test terminal input, resize, interrupt, disconnect, lease timeout, output flooding and resource exhaustion before relying on the pilot. Use a disposable VM. Remove the two pilot environment variables and restart services to disable.
