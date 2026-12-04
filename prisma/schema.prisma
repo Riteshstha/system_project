@@ -266,6 +266,7 @@ model ManagedWebsite {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   requests WebsiteChangeRequest[]
+  metrics WebsiteMetric[]
   @@index([clientId])
 }
 model WebsiteChangeRequest {
@@ -278,4 +279,30 @@ model WebsiteChangeRequest {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([websiteId])
+}
+
+// Monitoring samples are scoped to an assigned website and its exact URL.
+model WebsiteMetric {
+  id String @id @default(cuid())
+  websiteId String
+  website ManagedWebsite @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  url String
+  recordedAt DateTime @default(now())
+  availability String
+  httpStatus Int?
+  responseMs Int?
+  sslExpiry DateTime?
+  sslStatus String
+  discovery String
+  containerName String?
+  containerImage String?
+  containerState String?
+  containerStartedAt DateTime?
+  cpuPercent Float?
+  memoryBytes Float?
+  memoryLimitBytes Float?
+  storageBytes Float?
+  writableBytes Float?
+  @@index([websiteId, recordedAt])
+  @@index([recordedAt])
 }

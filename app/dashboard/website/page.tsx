@@ -1,3 +1,4 @@
+import WebsiteMonitoring from '@/components/WebsiteMonitoring';
 import { Metadata } from 'next';
 import { prisma } from '@/lib/prisma';
 import { requireSession } from '@/lib/session';
@@ -30,6 +31,7 @@ export default async function WebsiteStatusPage({searchParams}:{searchParams:{se
         <div className="rounded-xl bg-sky-50 p-6 border border-sky-200"><p className="text-xs uppercase text-sky-700">Externally hosted website</p><h2 className="text-2xl font-bold text-ink mt-2">{site.name}</h2><p className="break-all text-muted">{site.url}</p></div>
         <p className="text-sm">Service status: {site.status} (set by administrator)</p><p className="text-sm">Hosting: {site.provider || "Not specified"}</p><p className="text-sm">Renewal: {site.renewalDate?.toISOString().slice(0,10) || "Not scheduled"}</p>
         <a href={site.url} target="_blank" rel="noopener noreferrer" className="inline-block bg-accent text-white rounded-lg px-5 py-3">Visit live website ↗</a>
+        <WebsiteMonitoring websiteId={site.id} url={site.url}/>
         <details className="border border-line rounded-xl p-4"><summary className="cursor-pointer font-semibold">Request changes</summary><form action={requestWebsiteChange} className="mt-3 space-y-3"><input type="hidden" name="websiteId" value={site.id}/><textarea required name="details" maxLength={2000} rows={4} placeholder="Describe the changes you need" className="w-full border border-line rounded-lg p-3"/><button className="bg-accent text-white rounded-lg px-4 py-2">Send request</button></form></details>
         {site.requests.map(r=><div key={r.id} className="border border-line rounded-lg p-4"><p className="text-xs text-muted">{r.status} · {r.createdAt.toLocaleDateString()}</p><p className="whitespace-pre-wrap break-words">{r.details}</p>{r.response&&<p className="mt-2 text-accent whitespace-pre-wrap break-words">Reply: {r.response}</p>}</div>)}
       </section>)}

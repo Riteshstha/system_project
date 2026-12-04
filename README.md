@@ -59,3 +59,7 @@ Run the integration suite only against a disposable database with `test` in its 
 
 ## Assign existing hosted websites
 Back up the existing PostgreSQL database, copy the previous `.env` into this project, run `npm ci`, `npm run db:generate`, and `npm run db:push` (stop if prompted about data loss). Restart the app. Admin → Manage Websites → select the existing client by name and email → enter the actual hosted URL and save. The client sees it in My Websites. Change requests and administrator replies are stored in the database. Archive a website to hide it from the client. Assignment is metadata only: it does not transfer hosting, change DNS, create invoices, or confer access to the external host. Status and renewal dates are manually managed; live monitoring, screenshot generation, analytics and hosting-provider integrations are not included. No demo client or placeholder URL is seeded.
+
+## Website monitoring
+
+For automatic same-host Docker monitoring, SSL expiry and CPU/memory/storage charts in the admin and client portals, see [Website monitoring setup](docs/WEBSITE-MONITORING.md).

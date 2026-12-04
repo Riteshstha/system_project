@@ -16,6 +16,7 @@ export async function saveWebsite(form:FormData){
  const data={...values,renewalDate:renewalDate?new Date(renewalDate+'T00:00:00Z'):null};
  await prisma.$transaction(async tx=>{
  // Ownership is immutable after assignment to protect historical requests.
+ if(id){const previous=await tx.managedWebsite.findUnique({where:{id,clientId:values.clientId},select:{url:true}});if(previous&&previous.url!==values.url)await tx.websiteMetric.deleteMany({where:{websiteId:id}});}
  const site=id?await tx.managedWebsite.update({where:{id,clientId:values.clientId},data}):await tx.managedWebsite.create({data});
  await tx.auditLog.create({data:{actorEmail:admin.client.email,clientId:admin.client.id,action:id?'UPDATE':'CREATE',entity:'ManagedWebsite',entityId:site.id}});
  });
