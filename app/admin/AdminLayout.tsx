@@ -39,6 +39,7 @@ export default function AdminLayout({
             Subscriptions
           </Link>
           <Link href="/admin/dns" className="block px-3 py-2 rounded-lg text-sm font-medium hover:bg-bg-elevated hover:text-text">DNS Requests</Link>
+          <Link href="/admin/service-requests" className="block px-3 py-2 rounded-lg text-sm font-medium hover:bg-bg-elevated hover:text-text">Service Requests</Link>
           <Link href="/admin/audit" className="block px-3 py-2 rounded-lg text-sm font-medium hover:bg-bg-elevated hover:text-text">
             Audit Log
           </Link>
